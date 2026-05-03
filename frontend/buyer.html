@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buyer Dashboard - Krishi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Buyer Dashboard</h1>
+        <p>Browse listings, place bids, and track purchase status</p>
+      </div>
+      <nav>
+        <a href="#browse">Browse</a>
+        <a href="#orders">My Orders</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="role-panel container">
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=900&q=80" alt="Buyer browsing fresh produce listings" />
+      <div class="role-card-content">
+        <h3>Buyer Role</h3>
+        <p>Access verified crop listings, filter by location, and bid with confidence.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80" alt="A buyer comparing produce prices" />
+      <div class="role-card-content">
+        <h3>Smart Decisions</h3>
+        <p>Compare prices, track offers, and choose the best purchase timing.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1515169067865-5387ec356754?auto=format&fit=crop&w=900&q=80" alt="Buyer receiving crop delivery" />
+      <div class="role-card-content">
+        <h3>Order Tracking</h3>
+        <p>Follow your purchases from seller confirmation to delivery status.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="section container" style="display:grid; gap:1rem;">
+    <section id="browse" class="card">
+      <h2>Browse Listings</h2>
+      <form id="filterForm" style="display:grid; gap:0.5rem;">
+        <label>Crop type<input id="filterCrop" type="text" placeholder="Tomato" /></label>
+        <label>Location<input id="filterLocation" type="text" placeholder="Bengaluru" /></label>
+        <label>Max price<input id="filterPrice" type="number" min="0" placeholder="1500" /></label>
+      </form>
+      <div id="listingContainer" style="margin-top:1rem;"></div>
+    </section>
+
+    <section id="orders" class="card">
+      <h2>Track Orders</h2>
+      <div id="orderContainer"></div>
+    </section>
+  </main>
+
+  <script>
+    let currentUser = null;
+    let listings = [];
+    let transactions = [];
+
+    async function loadProfile() {
+      const res = await fetch('/api/user/profile', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to load user profile');
+      currentUser = await res.json();
+    }
+
+    async function loadListings() {
+      const res = await fetch('/api/marketplace', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to fetch listings');
+      listings = await res.json();
+      renderListings();
+    }
+
+    async function loadTransactions() {
+      const res = await fetch('/api/transactions/my', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to fetch transaction history');
+      transactions = await res.json();
+      renderOrders();
+    }
+
+    function getBuyerName() {
+      if (!currentUser) return '';
+      return currentUser.fullName || currentUser.username || '';
+    }
+
+    function renderListings() {
+      const crop = document.getElementById('filterCrop').value.trim().toLowerCase();
+      const location = document.getElementById('filterLocation').value.trim().toLowerCase();
+      const maxPrice = Number(document.getElementById('filterPrice').value || 0);
+      const hasPrice = document.getElementById('filterPrice').value !== '';
+
+      const filtered = listings.filter(item => {
+        const cropOk = !crop || (item.crop || '').toLowerCase().includes(crop);
+        const locOk = !location || (item.location || '').toLowerCase().includes(location);
+        const priceOk = !hasPrice || Number(item.price) <= maxPrice;
+        return cropOk && locOk && priceOk;
+      });
+
+      const container = document.getElementById('listingContainer');
+      if (filtered.length === 0) {
+        container.innerHTML = '<p>No listings match your filters.</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => `
+        <div class="market-listing">
+          <h4>${item.crop} - ${item.qty} kg - ₹${item.price}</h4>
+          <p><strong>Seller:</strong> ${item.seller}</p>
+          <p><strong>Location:</strong> ${item.location}</p>
+          <form onsubmit="placeBid(event, ${item.id})">
+            <label>Place Bid <input type="number" min="1" step="0.01" name="bidAmount" required placeholder="1350" /></label>
+            <button type="submit">Place Bid</button>
+          </form>
+        </div>
+      `).join('');
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('orderContainer');
+      if (!Array.isArray(transactions) || transactions.length === 0) {
+        container.innerHTML = '<p>No completed transactions yet.</p>';
+        return;
+      }
+
+      container.innerHTML = transactions.map(order => `
+        <p><strong>Txn ID:</strong> ${order.id || 'N/A'} | <strong>Date:</strong> ${order.createdAt ? new Date(order.createdAt).toLocaleString() : 'N/A'} | ${order.crop} (${order.location}) -> ₹${order.agreedPrice} [${order.status}]</p>
+      `).join('');
+    }
+
+    async function placeBid(event, listingId) {
+      event.preventDefault();
+      const form = event.target;
+      const bidAmount = Number(form.bidAmount.value);
+      const payload = {
+        buyer: getBuyerName(),
+        bidAmount,
+        status: 'PENDING'
+      };
+
+      const res = await fetch(`/api/marketplace/${listingId}/bid`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        alert(`Failed to place bid: ${err || 'Check buyer access'}`);
+        return;
+      }
+
+      form.reset();
+      await loadListings();
+      await loadTransactions();
+      alert('Bid placed successfully.');
+    }
+    window.placeBid = placeBid;
+
+    document.getElementById('filterForm').addEventListener('input', renderListings);
+
+    (async function init() {
+      try {
+        await loadProfile();
+        await loadListings();
+        await loadTransactions();
+      } catch (err) {
+        document.getElementById('listingContainer').innerHTML = `<p>${err.message}</p>`;
+      }
+    })();
+  </script>
+</body>
+</html>

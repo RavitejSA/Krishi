@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller Dashboard - Krishi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Seller Dashboard</h1>
+        <p>Sell crops, review bids, and track your sales</p>
+      </div>
+      <nav>
+        <a href="#listing">Add Listing</a>
+        <a href="#offers">Buyer Offers</a>
+        <a href="#tracking">Tracking</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="role-panel container">
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1483721310020-03333e577078?auto=format&fit=crop&w=900&q=80" alt="Seller preparing crops for sale" />
+      <div class="role-card-content">
+        <h3>Seller Role</h3>
+        <p>List crops, set competitive prices, and connect directly with buyers.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" alt="Seller checking bids on a tablet" />
+      <div class="role-card-content">
+        <h3>Bid Management</h3>
+        <p>Review buyer offers and accept the best bid to maximize revenue.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1464965911861-746a04b4bca8?auto=format&fit=crop&w=900&q=80" alt="Seller tracking crop delivery information" />
+      <div class="role-card-content">
+        <h3>Easy Tracking</h3>
+        <p>Monitor sales, shipping stages, and completed transactions from one dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="section container" style="display:grid; gap:1rem;">
+    <section class="card">
+      <h2>Market Insights</h2>
+      <label>Select Crop
+        <select id="sellerCrop">
+          <option value="wheat">Wheat</option>
+          <option value="rice">Rice</option>
+          <option value="tomato">Tomato</option>
+          <option value="cotton">Cotton</option>
+        </select>
+      </label>
+      <div id="priceLines" style="margin-top:0.75rem;"></div>
+      <p id="bestSuggestion" class="hint"></p>
+    </section>
+
+    <section id="listing" class="card">
+      <h2>Add Crop Listing</h2>
+      <form id="sellerListingForm">
+        <label>Crop name<input id="cropName" type="text" required placeholder="Tomato" /></label>
+        <label>Quantity (kg)<input id="cropQty" type="number" min="1" required placeholder="100" /></label>
+        <label>Expected price<input id="expectedPrice" type="number" min="1" required placeholder="1400" /></label>
+        <label>Location<input id="sellerLocation" type="text" required placeholder="Bengaluru" /></label>
+        <button class="button" type="submit">Post Listing</button>
+      </form>
+      <p id="sellerListingMessage" class="hint"></p>
+    </section>
+
+    <section id="offers" class="card">
+      <h2>Buyer Offers</h2>
+      <div id="offerContainer"></div>
+    </section>
+
+    <section id="tracking" class="card">
+      <h2>Track Sales</h2>
+      <p id="trackingStats">Loading...</p>
+      <div id="transactionHistoryContainer" style="margin-top:0.75rem;"></div>
+    </section>
+
+    <section class="card">
+      <h2>Advisory & News</h2>
+      <p><a class="button button-alt" href="/#advisory">Pesticide Advisory</a> <a class="button button-alt" href="/#news">Crop News</a></p>
+      <p class="hint">Use these modules for safer crop protection and market awareness.</p>
+    </section>
+  </main>
+
+  <script>
+    let currentUser = null;
+    let allListings = [];
+    let myTransactions = [];
+
+    async function loadProfile() {
+      const res = await fetch('/api/user/profile', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to load user profile');
+      currentUser = await res.json();
+    }
+
+    async function loadMarket(crop) {
+      const res = await fetch(`/api/market/trends/${encodeURIComponent(crop)}`, { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const priceLines = document.getElementById('priceLines');
+      const bestSuggestion = document.getElementById('bestSuggestion');
+      if (!Array.isArray(data) || data.length === 0) {
+        priceLines.innerHTML = '<p>No market data available.</p>';
+        bestSuggestion.textContent = '';
+        return;
+      }
+
+      priceLines.innerHTML = data.map(item => `<p>${item.mandi} - ₹${item.modal}</p>`).join('');
+      const best = data.reduce((acc, row) => row.modal > acc.modal ? row : acc, data[0]);
+      bestSuggestion.textContent = `Best market suggestion: ${best.mandi} at ₹${best.modal}`;
+    }
+
+    function isOwnListing(listing) {
+      if (!currentUser) return false;
+      const sellerUsername = (listing.sellerUsername || '').trim().toLowerCase();
+      const sellerName = (listing.seller || '').trim().toLowerCase();
+      const fullName = (currentUser.fullName || '').trim().toLowerCase();
+      const username = (currentUser.username || '').trim().toLowerCase();
+      return sellerUsername === username || sellerName === fullName || sellerName === username;
+    }
+
+    async function loadListings() {
+      const res = await fetch('/api/marketplace', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to load marketplace listings');
+      allListings = await res.json();
+      renderOffers();
+    }
+
+    async function loadTransactions() {
+      const res = await fetch('/api/transactions/my', { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('Unable to load transaction history');
+      myTransactions = await res.json();
+      renderTracking();
+    }
+
+    function renderOffers() {
+      const offerContainer = document.getElementById('offerContainer');
+      const ownListings = allListings.filter(isOwnListing);
+      if (ownListings.length === 0) {
+        offerContainer.innerHTML = '<p>No listings posted by you yet.</p>';
+        return;
+      }
+
+      offerContainer.innerHTML = ownListings.map(listing => {
+        const bids = listing.bids || [];
+        const bidsHtml = bids.length
+          ? bids.map(bid => `
+              <p>
+                ${bid.buyer} -> ₹${bid.bidAmount} [${bid.status}]
+                ${bid.status === 'PENDING'
+                  ? `<button onclick="updateBidStatus(${listing.id}, ${bid.id}, 'ACCEPTED')">Accept</button>
+                     <button onclick="updateBidStatus(${listing.id}, ${bid.id}, 'REJECTED')">Reject</button>`
+                  : ''}
+              </p>
+            `).join('')
+          : '<p>No bids yet.</p>';
+
+        return `<div class="market-listing">
+          <h4>${listing.crop} - ${listing.qty} kg - ₹${listing.price}</h4>
+          <p><strong>Location:</strong> ${listing.location}</p>
+          ${bidsHtml}
+        </div>`;
+      }).join('');
+    }
+
+    function renderTracking() {
+      const ownListings = allListings.filter(isOwnListing);
+      const pendingOffers = ownListings.reduce((acc, listing) => {
+        const bids = listing.bids || [];
+        acc += bids.filter(b => b.status === 'PENDING').length;
+        return acc;
+      }, 0);
+
+      const completedCount = Array.isArray(myTransactions) ? myTransactions.length : 0;
+
+      document.getElementById('trackingStats').textContent =
+        `Total listings: ${ownListings.length} | Pending offers: ${pendingOffers} | Completed transactions: ${completedCount}`;
+
+      const historyContainer = document.getElementById('transactionHistoryContainer');
+      if (!Array.isArray(myTransactions) || myTransactions.length === 0) {
+        historyContainer.innerHTML = '<p>No completed transaction records yet.</p>';
+        return;
+      }
+
+      historyContainer.innerHTML = myTransactions.map(tx => {
+        const txDate = tx.createdAt ? new Date(tx.createdAt).toLocaleString() : 'N/A';
+        const txId = tx.id || 'N/A';
+        return `<p><strong>Txn ID:</strong> ${txId} | <strong>Date:</strong> ${txDate} | <strong>Crop:</strong> ${tx.crop} | <strong>Buyer:</strong> ${tx.buyer} | <strong>Price:</strong> ₹${tx.agreedPrice}</p>`;
+      }).join('');
+    }
+
+    async function updateBidStatus(listingId, bidId, status) {
+      const res = await fetch(`/api/marketplace/${listingId}/bid/${bidId}?status=${status}`, {
+        method: 'PUT',
+        credentials: 'same-origin'
+      });
+      if (!res.ok) {
+        alert('Failed to update bid status.');
+        return;
+      }
+      await loadListings();
+      await loadTransactions();
+    }
+    window.updateBidStatus = updateBidStatus;
+
+    document.getElementById('sellerCrop').addEventListener('change', event => {
+      loadMarket(event.target.value);
+    });
+
+    document.getElementById('sellerListingForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const messageNode = document.getElementById('sellerListingMessage');
+      const payload = {
+        seller: currentUser && currentUser.fullName ? currentUser.fullName : (currentUser ? currentUser.username : 'Seller'),
+        crop: document.getElementById('cropName').value.trim(),
+        qty: Number(document.getElementById('cropQty').value),
+        price: Number(document.getElementById('expectedPrice').value),
+        location: document.getElementById('sellerLocation').value.trim()
+      };
+
+      const res = await fetch('/api/marketplace', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        messageNode.textContent = `Failed to post listing: ${err || 'Check farmer access'}`;
+        return;
+      }
+
+      messageNode.textContent = 'Listing posted successfully.';
+      event.target.reset();
+      await loadListings();
+      await loadTransactions();
+    });
+
+    (async function init() {
+      try {
+        await loadProfile();
+        await loadMarket('wheat');
+        await loadListings();
+        await loadTransactions();
+      } catch (err) {
+        document.getElementById('offerContainer').innerHTML = `<p>${err.message}</p>`;
+        document.getElementById('trackingStats').textContent = 'Unable to load dashboard data.';
+      }
+    })();
+  </script>
+</body>
+</html>

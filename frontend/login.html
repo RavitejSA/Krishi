@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Krishi Platform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="login-page">
+        <header class="login-header">
+            <h1 class="app-title">Krishi Platform</h1>
+            <p class="app-subtitle">Your trusted agricultural marketplace for smart crop trading and advisory.</p>
+        </header>
+        <section class="login-panel">
+            <div class="brand-hero">
+                <h2>Welcome back to smarter farming.</h2>
+                <p>Sign in to manage marketplace listings, track live commodity prices, and get crop advisory support all in one place.</p>
+            </div>
+            <div id="errorMessage" class="error-message">Invalid username or password. Please try again.</div>
+            <form action="/perform_login" method="post" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit">Login</button>
+            </form>
+            <div class="login-features">
+                <div class="feature-card">
+                    <strong>Secure marketplace</strong>
+                    <p>Trade directly with verified buyers and sellers for safer crop sales.</p>
+                </div>
+                <div class="feature-card">
+                    <strong>Live market pricing</strong>
+                    <p>See real-time commodity rates and choose the best moment to sell.</p>
+                </div>
+                <div class="feature-card">
+                    <strong>Crop advisory</strong>
+                    <p>Receive expert tips and seasonal insights designed for your farm.</p>
+                </div>
+            </div>
+            <p class="login-footer">Don't have an account? <a href="/register">Register</a></p>
+        </section>
+
+        <aside class="login-banner">
+            <div class="banner-card">
+                <div class="banner-label">Krishi Highlights</div>
+                <h2>Grow your harvest with confidence</h2>
+                <p>Discover faster bidding, expert advisory, and a trusted agricultural community for every crop season.</p>
+                <ul class="banner-list">
+                    <li><strong>1200+ listings</strong> updated daily across vegetables, pulses, and grains.</li>
+                    <li><strong>Instant alerts</strong> for price shifts and quality requests.</li>
+                    <li><strong>Easy payments</strong> with fast settlement options for sellers.</li>
+                </ul>
+            </div>
+            <div class="banner-images">
+                <img class="promo-image-large" src="https://images.unsplash.com/photo-1498654896293-37aacf113fd9?auto=format&fit=crop&w=900&q=80" alt="Harvest field and farmer checking crops">
+                <div class="promo-images-grid">
+                    <img src="https://images.unsplash.com/photo-1516569423705-fbc9464ede20?auto=format&fit=crop&w=900&q=80" alt="Farmer holding fresh vegetables">
+                    <img src="https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80" alt="Farmer using digital tablet in field">
+                </div>
+            </div>
+            <div class="banner-cta">
+                <span>New Feature</span>
+                <p>Marketplace Insights now shows crop demand trends by region so you can price your harvest smarter.</p>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('error')) {
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

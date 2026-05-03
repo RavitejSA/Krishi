@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Krishi - Integrated Agricultural Marketplace</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Krishi</h1>
+        <p>Integrated Agricultural Marketplace and Advisory Platform</p>
+      </div>
+      <nav>
+        <a href="#market">Market Prices</a>
+        <a href="#marketplace">Marketplace</a>
+        <a href="#advisory">Advisory</a>
+        <a href="#news">News</a>
+        <a href="#verify">Verify</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero section-primary">
+      <div class="container hero-content">
+        <div>
+          <span class="tag">Farmers. Buyers. Advisors.</span>
+          <h2>Real-time mandi price data, direct sales, and crop advisory on one platform.</h2>
+          <p>Krishi helps farmers choose the best mandi, list crops for sale, get pesticide recommendations, and read agriculture updates.</p>
+          <div class="hero-actions">
+            <a class="button" href="#market">View Prices</a>
+            <a class="button button-alt" href="#marketplace">Explore Marketplace</a>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="stats-card">
+            <h3>Best mandi suggestion</h3>
+            <p>Wheat, Karnal mandi at ₹2450 / quintal</p>
+          </div>
+          <div class="stats-grid">
+            <div>
+              <strong>5</strong>
+              <span>Crop categories</span>
+            </div>
+            <div>
+              <strong>120+</strong>
+              <span>Market entries</span>
+            </div>
+            <div>
+              <strong>80+</strong>
+              <span>Advisory items</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="market" class="section container">
+      <div class="section-header">
+        <h2>Market Price Module</h2>
+        <p>Compare crop prices across mandis and identify the best market for your produce.</p>
+      </div>
+      <div class="cards-row">
+        <div class="card">
+          <h3>Price Summary</h3>
+          <p>Select a crop to see mandi price details and recommended market.</p>
+          <select id="cropSelect" aria-label="Select crop">
+            <option value="wheat">Wheat</option>
+            <option value="rice">Rice</option>
+            <option value="tomato">Tomato</option>
+            <option value="cotton">Cotton</option>
+          </select>
+          <label>Filter by State<input type="text" id="stateFilter" placeholder="e.g. Karnataka" /></label>
+          <label>Filter by Mandi<input type="text" id="mandiFilter" placeholder="e.g. Bangalore" /></label>
+          <label class="file-upload-label">Import CSV file for market data</label>
+          <input type="file" id="csvFileInput" accept=".csv" />
+          <p class="hint">CSV columns: crop, mandi, state, min, max, modal</p>
+          <p id="priceInsight" class="hint"></p>
+        </div>
+        <div class="card wide-card">
+          <h3>Price Table</h3>
+          <div class="table-wrap">
+            <table id="priceTable">
+              <thead>
+                <tr><th>Mandi</th><th>State</th><th>Min</th><th>Max</th><th>Modal</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="marketplace" class="section section-light">
+      <div class="container">
+        <div class="section-header">
+          <h2>Buyer–Seller Marketplace</h2>
+          <p>List your crop, review bids, and contact verified buyers directly.</p>
+        </div>
+        <div class="cards-row">
+          <div class="card">
+            <h3>Active Listings</h3>
+            <div id="listingContainer"></div>
+          </div>
+          <div class="card">
+            <h3>List a Crop</h3>
+            <form id="sellForm">
+              <label>Farmer Name<input type="text" id="sellerName" required placeholder="Your name" /></label>
+              <label>Crop Name<input type="text" id="cropName" required placeholder="Wheat, Rice..." /></label>
+              <label>Quantity (quintals)<input type="number" id="cropQty" required min="1" /></label>
+              <label>Expected Price<input type="number" id="expectedPrice" required min="100" /></label>
+              <button type="submit" class="button">Post Listing</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="advisory" class="section container">
+      <div class="section-header">
+        <h2>Pesticide Advisory System</h2>
+        <p>Get crop-specific pest and disease guidance with safe dosage recommendations.</p>
+      </div>
+      <div class="advisory-grid">
+        <div class="card">
+          <h3>Select Crop</h3>
+          <select id="advisoryCropSelect" aria-label="Select advisory crop">
+            <option value="wheat">Wheat</option>
+            <option value="rice">Rice</option>
+            <option value="tomato">Tomato</option>
+            <option value="cotton">Cotton</option>
+          </select>
+          <button id="adviceButton" class="button">Show Advisory</button>
+        </div>
+        <div class="card advisory-card">
+          <h3>Recommendation</h3>
+          <div id="advisoryContent">
+            <p>Select a crop and click Show Advisory to see details.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="news" class="section section-light">
+      <div class="container">
+        <div class="section-header">
+          <h2>Agriculture News Module</h2>
+          <p>Stay updated on government schemes, weather alerts, and market news.</p>
+        </div>
+        <div class="news-grid" id="newsGrid"></div>
+      </div>
+    </section>
+
+    <section id="verify" class="section container">
+      <div class="section-header">
+        <h2>User Verification System</h2>
+        <p>Secure transactions with identity verification and location data.</p>
+      </div>
+      <div class="card verification-card">
+        <form id="verifyForm">
+          <label>Full Name<input type="text" id="verifyName" required placeholder="Name" /></label>
+          <label>Email<input type="email" id="verifyEmail" required placeholder="Email" /></label>
+          <label>Phone<input type="tel" id="verifyPhone" required placeholder="Phone" /></label>
+          <label>Location<input type="text" id="verifyLocation" required placeholder="State / District" /></label>
+          <label>ID Type<select id="idType"><option>ID Card</option><option>Aadhaar</option><option>Driving License</option></select></label>
+          <label>Upload ID<input type="file" id="verifyId" accept="image/*,.pdf" /></label>
+          <button type="submit" class="button">Submit Verification</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Krishi &copy; 2026 — Integrated Agricultural Marketplace & Advisory</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

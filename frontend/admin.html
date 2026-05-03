@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - Krishi</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p>Manage user verification and platform trust</p>
+      </div>
+      <nav>
+        <a href="#pending">Pending Verification</a>
+        <a href="#listings">Manage Listings</a>
+        <a href="#newsAdmin">Manage News</a>
+        <a href="#advisoryAdmin">Manage Advisory</a>
+        <a href="/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="role-panel container">
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=900&q=80" alt="Administrator reviewing user profiles" />
+      <div class="role-card-content">
+        <h3>Admin Role</h3>
+        <p>Verify users, ensure platform trust, and manage marketplace quality.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=80" alt="Admin managing content on a dashboard" />
+      <div class="role-card-content">
+        <h3>Content Control</h3>
+        <p>Create and manage news and advisory content for the Krishi community.</p>
+      </div>
+    </div>
+    <div class="role-card">
+      <img src="https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80" alt="Admin monitoring platform analytics" />
+      <div class="role-card-content">
+        <h3>Platform Oversight</h3>
+        <p>Keep marketplace activity secure, fair, and user-friendly for all members.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="section container" style="display:grid; gap:1rem;">
+    <section id="pending" class="card">
+      <h2>Pending User Verification</h2>
+      <div id="pendingContainer">Loading...</div>
+    </section>
+
+    <section id="listings" class="card">
+      <h2>Manage Marketplace Listings</h2>
+      <div id="listingAdminContainer">Loading...</div>
+    </section>
+
+    <section id="newsAdmin" class="card">
+      <h2>Manage News</h2>
+      <form id="newsForm" style="display:grid; gap:0.5rem; margin-bottom:1rem;">
+        <label>Title<input type="text" id="newsTitle" required /></label>
+        <label>Summary<textarea id="newsSummary" required></textarea></label>
+        <label>Category<input type="text" id="newsCategory" required placeholder="Policy / Weather / Advisory" /></label>
+        <button type="submit">Add News</button>
+      </form>
+      <div id="newsAdminContainer">Loading...</div>
+    </section>
+
+    <section id="advisoryAdmin" class="card">
+      <h2>Manage Advisory</h2>
+      <form id="advisoryForm" style="display:grid; gap:0.5rem; margin-bottom:1rem;">
+        <label>Crop<input type="text" id="advisoryCrop" required placeholder="wheat" /></label>
+        <label>Title<input type="text" id="advisoryTitle" required /></label>
+        <label>Description<textarea id="advisoryDescription" required></textarea></label>
+        <label>Recommendation<textarea id="advisoryRecommendation" required></textarea></label>
+        <label>Safety<textarea id="advisorySafety" required></textarea></label>
+        <button type="submit">Add Advisory</button>
+      </form>
+      <div id="advisoryAdminContainer">Loading...</div>
+    </section>
+  </main>
+
+  <script>
+    async function loadPendingUsers() {
+      const container = document.getElementById('pendingContainer');
+      const res = await fetch('/api/verification/pending', { credentials: 'same-origin' });
+      if (!res.ok) {
+        const errText = await res.text();
+        container.innerHTML = `<p>Failed to load pending users: ${errText || 'Unauthorized'}</p>`;
+        return;
+      }
+
+      const users = await res.json();
+      if (!Array.isArray(users) || users.length === 0) {
+        container.innerHTML = '<p>No pending verification requests.</p>';
+        return;
+      }
+
+      container.innerHTML = users.map(user => `
+        <div class="market-listing">
+          <h4>${user.fullName || user.username}</h4>
+          <p><strong>Username:</strong> ${user.username}</p>
+          <p><strong>Email:</strong> ${user.email || '-'}</p>
+          <p><strong>Role:</strong> ${user.role}</p>
+          <p><strong>Location:</strong> ${user.location || '-'}</p>
+          <button onclick="approveUser('${user.id}')">Approve Verification</button>
+        </div>
+      `).join('');
+    }
+
+    async function approveUser(userId) {
+      const res = await fetch(`/api/verification/verify/${encodeURIComponent(userId)}`, {
+        method: 'POST',
+        credentials: 'same-origin'
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        alert(`Approval failed: ${err || 'Unknown error'}`);
+        return;
+      }
+
+      alert('User verified successfully.');
+      await loadPendingUsers();
+    }
+    window.approveUser = approveUser;
+
+    async function loadListingsForAdmin() {
+      const container = document.getElementById('listingAdminContainer');
+      const res = await fetch('/api/marketplace', { credentials: 'same-origin' });
+      if (!res.ok) {
+        const errText = await res.text();
+        container.innerHTML = `<p>Failed to load listings: ${errText || 'Unauthorized'}</p>`;
+        return;
+      }
+
+      const listings = await res.json();
+      if (!Array.isArray(listings) || listings.length === 0) {
+        container.innerHTML = '<p>No active listings.</p>';
+        return;
+      }
+
+      container.innerHTML = listings.map(item => `
+        <div class="market-listing">
+          <h4>${item.crop} - ${item.qty} kg - ₹${item.price}</h4>
+          <p><strong>Seller:</strong> ${item.seller}</p>
+          <p><strong>Location:</strong> ${item.location}</p>
+          <button onclick="deleteListing('${item.id}')">Delete Listing</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteListing(listingId) {
+      const res = await fetch(`/api/marketplace/${encodeURIComponent(listingId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        alert(`Delete failed: ${err || 'Unknown error'}`);
+        return;
+      }
+
+      alert('Listing deleted.');
+      await loadListingsForAdmin();
+    }
+    window.deleteListing = deleteListing;
+
+    async function loadNewsForAdmin() {
+      const container = document.getElementById('newsAdminContainer');
+      const res = await fetch('/api/admin/content/news', { credentials: 'same-origin' });
+      if (!res.ok) {
+        container.innerHTML = '<p>Failed to load news.</p>';
+        return;
+      }
+      const newsItems = await res.json();
+      if (!Array.isArray(newsItems) || newsItems.length === 0) {
+        container.innerHTML = '<p>No news items.</p>';
+        return;
+      }
+      container.innerHTML = newsItems.map(item => `
+        <div class="market-listing">
+          <h4>${item.title}</h4>
+          <p>${item.summary}</p>
+          <p><strong>Category:</strong> ${item.category}</p>
+          <button onclick="deleteNews('${item.id}')">Delete News</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteNews(newsId) {
+      const res = await fetch(`/api/admin/content/news/${encodeURIComponent(newsId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      });
+      if (!res.ok) {
+        alert('Failed to delete news.');
+        return;
+      }
+      await loadNewsForAdmin();
+    }
+    window.deleteNews = deleteNews;
+
+    document.getElementById('newsForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const payload = {
+        title: document.getElementById('newsTitle').value.trim(),
+        summary: document.getElementById('newsSummary').value.trim(),
+        category: document.getElementById('newsCategory').value.trim()
+      };
+      const res = await fetch('/api/admin/content/news', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        alert('Failed to add news.');
+        return;
+      }
+      event.target.reset();
+      await loadNewsForAdmin();
+    });
+
+    async function loadAdvisoryForAdmin() {
+      const container = document.getElementById('advisoryAdminContainer');
+      const res = await fetch('/api/admin/content/advisory', { credentials: 'same-origin' });
+      if (!res.ok) {
+        container.innerHTML = '<p>Failed to load advisory items.</p>';
+        return;
+      }
+      const items = await res.json();
+      if (!Array.isArray(items) || items.length === 0) {
+        container.innerHTML = '<p>No advisory items.</p>';
+        return;
+      }
+      container.innerHTML = items.map(item => `
+        <div class="market-listing">
+          <h4>${item.title} (${item.crop})</h4>
+          <p>${item.description}</p>
+          <p><strong>Recommendation:</strong> ${item.recommendation}</p>
+          <p><strong>Safety:</strong> ${item.safety}</p>
+          <button onclick="deleteAdvisory('${item.id}')">Delete Advisory</button>
+        </div>
+      `).join('');
+    }
+
+    async function deleteAdvisory(advisoryId) {
+      const res = await fetch(`/api/admin/content/advisory/${encodeURIComponent(advisoryId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin'
+      });
+      if (!res.ok) {
+        alert('Failed to delete advisory.');
+        return;
+      }
+      await loadAdvisoryForAdmin();
+    }
+    window.deleteAdvisory = deleteAdvisory;
+
+    document.getElementById('advisoryForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const payload = {
+        crop: document.getElementById('advisoryCrop').value.trim().toLowerCase(),
+        title: document.getElementById('advisoryTitle').value.trim(),
+        description: document.getElementById('advisoryDescription').value.trim(),
+        recommendation: document.getElementById('advisoryRecommendation').value.trim(),
+        safety: document.getElementById('advisorySafety').value.trim()
+      };
+      const res = await fetch('/api/admin/content/advisory', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        alert('Failed to add advisory.');
+        return;
+      }
+      event.target.reset();
+      await loadAdvisoryForAdmin();
+    });
+
+    loadPendingUsers();
+    loadListingsForAdmin();
+    loadNewsForAdmin();
+    loadAdvisoryForAdmin();
+  </script>
+</body>
+</html>
